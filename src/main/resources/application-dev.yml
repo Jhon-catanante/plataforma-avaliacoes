@@ -9,3 +9,10 @@ spring:
 logging:
   level:
     br.com.plataformaavaliacoes: debug
+
+# Professor de desenvolvimento (troca de senha obrigatória no primeiro acesso).
+# Nunca usado em produção: no perfil prod, PROFESSOR_INICIAL_* vêm de variáveis de ambiente.
+app:
+  professor-inicial:
+    email: ${PROFESSOR_INICIAL_EMAIL:professor@local.dev}
+    senha: ${PROFESSOR_INICIAL_SENHA:professor-dev}

@@ -52,3 +52,11 @@ management:
       show-details: never
       probes:
         enabled: true
+
+app:
+  turma:
+    nome-inicial: ${TURMA_NOME_INICIAL:Minha turma}
+  professor-inicial:
+    nome: ${PROFESSOR_INICIAL_NOME:Professor}
+    email: ${PROFESSOR_INICIAL_EMAIL:}
+    senha: ${PROFESSOR_INICIAL_SENHA:}
