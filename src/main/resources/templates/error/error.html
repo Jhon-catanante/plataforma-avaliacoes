@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Erro')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--estreito">
+    <h1>Algo deu errado</h1>
+    <p>Não foi possível concluir a operação. Tente novamente em instantes.</p>
+    <a class="botao" th:href="@{/}">Voltar ao início</a>
+  </main>
+</body>
+</html>
