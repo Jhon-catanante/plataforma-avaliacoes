@@ -9,10 +9,29 @@
 <body>
   <header th:fragment="cabecalho" class="cabecalho">
     <a class="marca" th:href="@{/}">Plataforma de Avaliações</a>
-    <form th:action="@{/logout}" method="post" class="cabecalho__sair">
-      <button type="submit" class="botao botao--secundario">Sair</button>
-    </form>
+    <nav class="cabecalho__menu" th:if="${usuarioLogado != null}" aria-label="Menu principal">
+      <th:block th:if="${usuarioLogado.professor and !usuarioLogado.trocaSenhaObrigatoria}">
+        <a th:href="@{/professor}">Painel</a>
+        <a th:href="@{/professor/alunos}">Alunos</a>
+        <a th:href="@{/conta/senha}">Alterar senha</a>
+      </th:block>
+      <span class="cabecalho__usuario" th:text="${usuarioLogado.nome}">Nome</span>
+      <form th:action="@{/logout}" method="post" class="cabecalho__sair">
+        <button type="submit" class="botao botao--secundario">Sair</button>
+      </form>
+    </nav>
   </header>
+
+  <!-- Mensagens de sucesso/erro vindas do controller (model ou flash) -->
+  <div th:fragment="mensagens" class="mensagens">
+    <p th:if="${sucesso}" class="alerta alerta--sucesso" role="status" th:text="${sucesso}">Sucesso</p>
+    <div th:if="${erros != null and !erros.isEmpty()}" class="alerta alerta--erro" role="alert">
+      <p th:if="${erros.size() == 1}" th:text="${erros[0]}">Erro</p>
+      <ul th:if="${erros.size() > 1}">
+        <li th:each="erro : ${erros}" th:text="${erro}">Erro</li>
+      </ul>
+    </div>
+  </div>
 
   <footer th:fragment="rodape" class="rodape">
     <small>Plataforma de Avaliações</small>

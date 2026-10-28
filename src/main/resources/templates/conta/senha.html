@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Alterar senha')}"></head>
+<body>
+  <header th:replace="~{fragmentos/layout :: cabecalho}"></header>
+  <main class="conteudo conteudo--estreito">
+    <h1>Alterar senha</h1>
+    <p th:if="${usuarioLogado.trocaSenhaObrigatoria}" class="alerta alerta--info" role="status">
+      Por segurança, defina uma nova senha antes de continuar.
+    </p>
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+
+    <form th:action="@{/conta/senha}" method="post" class="formulario">
+      <label for="senhaAtual">Senha atual</label>
+      <input id="senhaAtual" name="senhaAtual" type="password" autocomplete="current-password" required autofocus>
+      <label for="senha">Nova senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="64"
+             required>
+      <label for="confirmacao">Repita a nova senha</label>
+      <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" minlength="8"
+             maxlength="64" required>
+      <button type="submit" class="botao">Salvar nova senha</button>
+    </form>
+  </main>
+  <footer th:replace="~{fragmentos/layout :: rodape}"></footer>
+</body>
+</html>

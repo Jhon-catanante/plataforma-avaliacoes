@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Entrar')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--estreito">
+    <p class="texto-suave">Entrando como</p>
+    <h1 th:text="${aluno.nome}">Nome do aluno</h1>
+
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+    <p th:if="${param.erro}" class="alerta alerta--erro" role="alert">Senha incorreta.</p>
+    <p th:if="${param.bloqueado}" class="alerta alerta--erro" role="alert">
+      Muitas tentativas incorretas. Aguarde 15 minutos ou fale com o professor.
+    </p>
+
+    <form th:action="@{/login}" method="post" class="formulario">
+      <input type="hidden" name="login" th:value="${aluno.id}">
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus>
+      <button type="submit" class="botao">Entrar</button>
+    </form>
+    <p class="texto-suave texto-centro">
+      <a th:href="@{/acesso/alunos}">Não é você? Voltar à lista</a><br>
+      Esqueceu a senha? Peça ao professor para resetar.
+    </p>
+  </main>
+</body>
+</html>

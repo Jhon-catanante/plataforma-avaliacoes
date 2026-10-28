@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Acesso do professor')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--estreito">
+    <h1>Acesso do professor</h1>
+
+    <p th:if="${param.erro}" class="alerta alerta--erro" role="alert">E-mail ou senha inválidos.</p>
+    <p th:if="${param.bloqueado}" class="alerta alerta--erro" role="alert">
+      Muitas tentativas incorretas. Aguarde 15 minutos e tente novamente.
+    </p>
+
+    <form th:action="@{/login}" method="post" class="formulario">
+      <label for="login">E-mail</label>
+      <input id="login" name="login" type="email" autocomplete="username" required autofocus>
+
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+
+      <button type="submit" class="botao">Entrar</button>
+    </form>
+    <p class="texto-suave texto-centro"><a th:href="@{/login}">Voltar</a></p>
+  </main>
+</body>
+</html>

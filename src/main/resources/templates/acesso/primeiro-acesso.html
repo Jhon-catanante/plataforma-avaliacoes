@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Primeiro acesso')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--estreito">
+    <p class="texto-suave">Primeiro acesso de</p>
+    <h1 th:text="${aluno.nome}">Nome do aluno</h1>
+    <p class="texto-suave">Crie uma senha com pelo menos 8 caracteres. Pode ser uma frase, por exemplo
+      <em>meugatopreto</em>.</p>
+
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+
+    <form th:action="@{/acesso/alunos/{id}/primeiro-acesso(id=${aluno.id})}" method="post" class="formulario">
+      <label for="senha">Nova senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="64"
+             required autofocus>
+      <label for="confirmacao">Repita a senha</label>
+      <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" minlength="8"
+             maxlength="64" required>
+      <button type="submit" class="botao">Criar senha e entrar</button>
+    </form>
+    <p class="texto-suave texto-centro"><a th:href="@{/acesso/alunos}">Não é você? Voltar à lista</a></p>
+  </main>
+</body>
+</html>
