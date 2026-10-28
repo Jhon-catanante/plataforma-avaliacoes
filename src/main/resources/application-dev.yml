@@ -1,0 +1,11 @@
+# Desenvolvimento local: o datasource é configurado automaticamente a partir do compose.yaml.
+spring:
+  thymeleaf:
+    cache: false
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+
+logging:
+  level:
+    br.com.plataformaavaliacoes: debug

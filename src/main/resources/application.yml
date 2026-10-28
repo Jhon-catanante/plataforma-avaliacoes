@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: plataforma-avaliacoes
+  profiles:
+    default: dev
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    hikari:
+      schema: avaliacoes          # vale para toda conexão (JPA, JdbcTemplate, SQL nativo), não só para o Hibernate
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # o esquema é responsabilidade exclusiva do Flyway
+    properties:
+      hibernate:
+        default_schema: avaliacoes
+        jdbc:
+          time_zone: UTC
+  flyway:
+    schemas: avaliacoes
+    default-schema: avaliacoes
+    create-schemas: true
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true             # habilita PUT/PATCH/DELETE em formulários HTML (_method)
+    problemdetails:
+      enabled: true               # erros de API no formato RFC 9457
+  thymeleaf:
+    cache: true
+
+server:
+  error:
+    whitelabel:
+      enabled: false
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: 2h
+      cookie:
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

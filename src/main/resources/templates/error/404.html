@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Página não encontrada')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--estreito">
+    <h1>Página não encontrada</h1>
+    <p>O endereço acessado não existe ou foi removido.</p>
+    <a class="botao" th:href="@{/}">Voltar ao início</a>
+  </main>
+</body>
+</html>
