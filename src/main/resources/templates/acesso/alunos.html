@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Quem é você?')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--medio">
+    <p class="texto-suave" th:text="${turma}">Turma</p>
+    <h1>Quem é você?</h1>
+
+    <p th:if="${alunos.isEmpty()}" class="alerta alerta--info">
+      Nenhum aluno cadastrado ainda. Fale com o professor.
+    </p>
+
+    <ul class="lista-nomes">
+      <li th:each="aluno : ${alunos}">
+        <a class="lista-nomes__item"
+           th:href="@{/acesso/alunos/{id}/entrar(id=${aluno.id})}">
+          <span th:text="${aluno.nome}">Nome do aluno</span>
+          <small th:unless="${aluno.contaAtivada}" class="etiqueta">primeiro acesso</small>
+        </a>
+      </li>
+    </ul>
+    <p class="texto-suave texto-centro">Não achou seu nome? Fale com o professor.</p>
+  </main>
+</body>
+</html>

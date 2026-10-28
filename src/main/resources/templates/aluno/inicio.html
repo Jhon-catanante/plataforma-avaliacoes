@@ -4,8 +4,12 @@
 <body>
   <header th:replace="~{fragmentos/layout :: cabecalho}"></header>
   <main class="conteudo">
-    <h1>Bem-vindo</h1>
-    <p>O painel será construído nas próximas etapas.</p>
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+    <h1 th:text="|Olá, ${usuarioLogado.nome}!|">Olá!</h1>
+    <section class="cartao">
+      <h2>Provas e simulados</h2>
+      <p class="texto-suave">Nenhuma avaliação disponível no momento.</p>
+    </section>
   </main>
   <footer th:replace="~{fragmentos/layout :: rodape}"></footer>
 </body>

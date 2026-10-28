@@ -5,17 +5,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@TesteDeIntegracao
 class SegurancaWebIntegrationTest {
 
     @Autowired
@@ -27,38 +21,30 @@ class SegurancaWebIntegrationTest {
     }
 
     @Test
-    void paginaDeLoginEhPublica() {
-        assertThat(mvc.get().uri("/login"))
-                .hasStatusOk()
-                .hasViewName("login");
+    void telasDeEntradaSaoPublicas() {
+        assertThat(mvc.get().uri("/login")).hasStatusOk().hasViewName("login");
+        assertThat(mvc.get().uri("/login/professor")).hasStatusOk().hasViewName("login-professor");
+        assertThat(mvc.get().uri("/acesso")).hasStatusOk().hasViewName("acesso/codigo");
     }
 
     @Test
     void rotaProtegidaRedirecionaVisitanteParaLogin() {
-        assertThat(mvc.get().uri("/"))
+        assertThat(mvc.get().uri("/professor"))
                 .hasStatus(HttpStatus.FOUND)
                 .redirectedUrl().endsWith("/login");
     }
 
     @Test
-    @WithMockUser
-    void usuarioAutenticadoAcessaInicio() {
-        assertThat(mvc.get().uri("/"))
-                .hasStatusOk()
-                .hasViewName("inicio");
-    }
-
-    @Test
     void postSemTokenCsrfEhRecusado() {
-        assertThat(mvc.post().uri("/login").param("email", "a@a.com").param("password", "x"))
+        assertThat(mvc.post().uri("/login").param("login", "a@a.com").param("senha", "x"))
                 .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
-    void credenciaisInvalidasVoltamParaLoginComErro() {
-        assertThat(mvc.post().uri("/login").with(csrf()).param("email", "inexistente@a.com").param("password", "x"))
+    void credenciaisInvalidasVoltamParaLoginDoProfessorComErro() {
+        assertThat(mvc.post().uri("/login").with(csrf()).param("login", "inexistente@a.com").param("senha", "x"))
                 .hasStatus(HttpStatus.FOUND)
-                .redirectedUrl().isEqualTo("/login?error");
+                .redirectedUrl().isEqualTo("/login/professor?erro");
     }
 
     @Test

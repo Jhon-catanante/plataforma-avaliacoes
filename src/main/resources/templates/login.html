@@ -3,20 +3,13 @@
 <head th:replace="~{fragmentos/layout :: head('Entrar')}"></head>
 <body class="pagina-centralizada">
   <main class="cartao cartao--estreito">
-    <h1>Entrar</h1>
-
-    <p th:if="${param.error}" class="alerta alerta--erro" role="alert">E-mail ou senha inválidos.</p>
+    <h1>Bem-vindo</h1>
     <p th:if="${param.saiu}" class="alerta alerta--info" role="status">Você saiu da sua conta.</p>
 
-    <form th:action="@{/login}" method="post" class="formulario">
-      <label for="email">E-mail</label>
-      <input id="email" name="email" type="email" autocomplete="username" required autofocus>
-
-      <label for="password">Senha</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-
-      <button type="submit" class="botao">Entrar</button>
-    </form>
+    <a class="botao botao--grande" th:href="@{/acesso}">Sou aluno</a>
+    <p class="texto-suave texto-centro">
+      <a th:href="@{/login/professor}">Acesso do professor</a>
+    </p>
   </main>
 </body>
 </html>

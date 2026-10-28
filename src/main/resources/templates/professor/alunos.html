@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Alunos')}"></head>
+<body>
+  <header th:replace="~{fragmentos/layout :: cabecalho}"></header>
+  <main class="conteudo">
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+
+    <div th:if="${importacao}" class="alerta alerta--sucesso" role="status">
+      <p th:text="|${importacao.adicionados.size()} aluno(s) adicionado(s).|">0 alunos adicionados.</p>
+      <p th:unless="${importacao.jaExistentes.isEmpty()}"
+         th:text="|Ignorados (já existiam): ${#strings.listJoin(importacao.jaExistentes, ', ')}|">Ignorados</p>
+      <p th:unless="${importacao.invalidos.isEmpty()}"
+         th:text="|Nomes longos demais (máx. 120): ${#strings.listJoin(importacao.invalidos, ', ')}|">Inválidos</p>
+    </div>
+
+    <h1>Alunos</h1>
+
+    <section class="cartao">
+      <h2>Adicionar alunos</h2>
+      <form th:action="@{/professor/alunos}" method="post" class="formulario">
+        <label for="nomes">Cole a lista de nomes, um por linha</label>
+        <textarea id="nomes" name="nomes" rows="6" required></textarea>
+        <button type="submit" class="botao">Adicionar</button>
+      </form>
+    </section>
+
+    <section class="cartao">
+      <h2 th:text="|Lista (${alunos.size()})|">Lista</h2>
+      <p th:if="${alunos.isEmpty()}" class="texto-suave">Nenhum aluno cadastrado.</p>
+      <div class="tabela-rolagem" th:unless="${alunos.isEmpty()}">
+        <table class="tabela">
+          <thead>
+            <tr><th scope="col">Nome</th><th scope="col">Situação</th><th scope="col">Ações</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="aluno : ${alunos}" th:classappend="${!aluno.ativo} ? 'tabela__linha--inativa'">
+              <td th:text="${aluno.nome}">Nome</td>
+              <td>
+                <span th:if="${!aluno.ativo}" class="etiqueta">desativado</span>
+                <span th:if="${aluno.ativo and aluno.bloqueado}" class="etiqueta etiqueta--alerta">bloqueado</span>
+                <span th:if="${aluno.ativo and aluno.contaAtivada}"
+                      th:text="|ativada em ${#temporals.format(aluno.senhaDefinidaEm, 'dd/MM/yyyy HH:mm')}|">ativada</span>
+                <span th:if="${aluno.ativo and !aluno.contaAtivada}" class="texto-suave">aguardando primeiro acesso</span>
+              </td>
+              <td class="acoes">
+                <a class="botao botao--secundario botao--pequeno"
+                   th:href="@{/professor/alunos/{id}/editar(id=${aluno.id})}">Editar</a>
+                <form th:if="${aluno.ativo and aluno.contaAtivada}"
+                      th:action="@{/professor/alunos/{id}/senha(id=${aluno.id})}" method="post">
+                  <button type="submit" class="botao botao--secundario botao--pequeno">Resetar senha</button>
+                </form>
+                <form th:if="${aluno.ativo}" th:action="@{/professor/alunos/{id}(id=${aluno.id})}" th:method="delete">
+                  <button type="submit" class="botao botao--perigo botao--pequeno">Desativar</button>
+                </form>
+                <form th:unless="${aluno.ativo}" th:action="@{/professor/alunos/{id}/reativar(id=${aluno.id})}"
+                      method="post">
+                  <button type="submit" class="botao botao--secundario botao--pequeno">Reativar</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer th:replace="~{fragmentos/layout :: rodape}"></footer>
+</body>
+</html>

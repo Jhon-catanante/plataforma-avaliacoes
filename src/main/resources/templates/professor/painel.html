@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Painel')}"></head>
+<body>
+  <header th:replace="~{fragmentos/layout :: cabecalho}"></header>
+  <main class="conteudo">
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+    <h1 th:text="${turma.nome}">Turma</h1>
+
+    <div class="grade">
+      <section class="cartao">
+        <h2>Código de acesso</h2>
+        <p class="codigo-turma" th:text="${turma.codigoAcesso}">ABC123</p>
+        <p class="texto-suave">Passe este código aos alunos para o primeiro acesso.</p>
+        <form th:action="@{/professor/turma/codigo}" method="post">
+          <button type="submit" class="botao botao--secundario">Gerar novo código</button>
+        </form>
+      </section>
+
+      <section class="cartao">
+        <h2>Alunos</h2>
+        <p class="numero-destaque">
+          <span th:text="${contasAtivadas}">0</span> / <span th:text="${totalAlunos}">0</span>
+        </p>
+        <p class="texto-suave">contas ativadas</p>
+        <a class="botao" th:href="@{/professor/alunos}">Gerenciar alunos</a>
+      </section>
+
+      <section class="cartao">
+        <h2>Nome da turma</h2>
+        <form th:action="@{/professor/turma}" th:method="put" class="formulario">
+          <label for="nome">Nome</label>
+          <input id="nome" name="nome" th:value="${turma.nome}" maxlength="80" required>
+          <button type="submit" class="botao botao--secundario">Salvar</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer th:replace="~{fragmentos/layout :: rodape}"></footer>
+</body>
+</html>

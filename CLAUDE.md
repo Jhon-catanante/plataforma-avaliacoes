@@ -46,12 +46,17 @@ Testes de integração usam **Testcontainers**: exigem Docker em execução.
 - Tempo sempre via `Clock` injetado (nunca `Instant.now()` direto). Notas com `BigDecimal`.
 - Gabarito (`alternativa.correta`) nunca é enviado ao aluno durante a tentativa (RN-11).
 - Autorização por perfil **e por propriedade** verificada no service.
+- Turma única (ADR 9). Professor entra por e-mail; aluno por código da turma + nome + senha (§2.1 da
+  especificação). O principal da sessão é `UsuarioAutenticado`; para (re)autenticar sem formulário, use
+  `AutenticacaoProgramatica` (renova o id da sessão).
 - Código, nomes e mensagens em **português**; termos técnicos consagrados podem ficar em inglês.
 
 ## Testes
 
-- Toda regra de negócio nova tem teste. Integração segue o padrão `@SpringBootTest` +
-  `@Import(TestcontainersConfiguration.class)`; web com `MockMvcTester`.
+- Toda regra de negócio nova tem teste. Testes de integração usam **`@TesteDeIntegracao`** (Postgres via
+  Testcontainers, MockMvc, perfil `test`) — não combine anotações à mão, para não criar contextos extras.
+- Cenários com **`DadosDeTeste`** (`limpar()` no `@BeforeEach`, `alunoComSenha`, `professor`, `autenticado`...).
+  Usuário logado sem formulário: `.with(user(dados.autenticado(usuario)))`.
 - Nomes descritivos em português: `alunoNaoAcessaTentativaDeOutroAluno()`.
 - Pronto = `./mvnw verify` verde.
 

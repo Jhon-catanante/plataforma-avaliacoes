@@ -1,6 +1,6 @@
 # Plataforma de Avaliações — Especificação do Projeto
 
-> **Status:** v1.0 — base para o MVP
+> **Status:** v1.1 — escopo de turma única e login simplificado do aluno
 > **Uso deste documento:** fonte de verdade para requisitos, regras de negócio e decisões técnicas.
 > Ao trabalhar com IA (Claude Code), referencie este arquivo (`@docs/ESPECIFICACAO.md`) e cite os
 > identificadores (ex.: `RN-07`, `RF-12`) nas tarefas e nos commits.
@@ -10,7 +10,8 @@
 ## 1. Visão geral
 
 Plataforma web para que um **professor** crie avaliações (provas e simulados), monte questões, aplique-as
-a **turmas** em janelas de horário controladas e acompanhe resultados. Os **alunos** respondem em um
+à **sua turma** em janelas de horário controladas e acompanhe resultados. O sistema atende **uma única
+turma** (decisão de escopo — ver ADR 9). Os **alunos** respondem em um
 ambiente com **mecanismos anticola** (detecção de saída de tela, tela cheia, marca d'água, embaralhamento
 e, opcionalmente, bloqueio total via **Safe Exam Browser**). Resultados são corrigidos automaticamente
 no servidor, exportados em **PDF** e enviados por **e-mail**.
@@ -27,6 +28,8 @@ no servidor, exportados em **PDF** e enviados por **e-mail**.
 - Aplicativo mobile nativo.
 - Correção de dissertativas por IA.
 - Multi-instituição / multi-tenant.
+- Múltiplas turmas e múltiplos professores com turmas próprias (o modelo permite evoluir via migração).
+- E-mail ou matrícula de aluno (coleta mínima — LGPD).
 - Uso da Data API, Auth ou Storage do Supabase (o Supabase é **apenas** o PostgreSQL gerenciado).
 
 ---
@@ -35,11 +38,25 @@ no servidor, exportados em **PDF** e enviados por **e-mail**.
 
 | Perfil | Descrição |
 |---|---|
-| `PROFESSOR` | Gerencia turmas, alunos, avaliações, questões, aplicações, notas e relatórios. |
-| `ALUNO` | Visualiza avaliações disponíveis, realiza tentativas e consulta as próprias notas. |
+| `PROFESSOR` | Gerencia a turma, alunos, avaliações, questões, aplicações, notas e relatórios. Entra com **e-mail + senha**. |
+| `ALUNO` | Visualiza avaliações disponíveis, realiza tentativas e consulta as próprias notas. Entra com **nome + senha**. |
 
-Contas de aluno são **criadas pelo professor** (individualmente ou por importação CSV — fase 3), com senha
-temporária e **troca obrigatória no primeiro acesso**.
+### 2.1 Acesso do aluno
+
+1. O professor cadastra os alunos **colando a lista de nomes** (um por linha). Contas nascem **sem senha**.
+2. **Primeiro acesso:** o aluno informa o **código de acesso da turma** (passado em sala), escolhe o próprio
+   nome na lista e **cria a sua senha**. Em seguida já entra autenticado.
+3. **Acessos seguintes:** escolhe o nome e digita a senha. O navegador lembra o código (cookie `HttpOnly`).
+4. **Esqueceu a senha:** o professor **reseta** no painel; a conta volta ao estado "sem senha" e o aluno cria
+   uma nova no próximo acesso (com o código da turma).
+
+O código da turma impede que a lista de nomes (dados de menores) fique pública e que terceiros "reivindiquem"
+contas ainda sem senha. O professor pode **gerar um novo código** a qualquer momento.
+
+### 2.2 Acesso do professor
+
+E-mail + senha. O **professor inicial** é criado na inicialização a partir de variáveis de ambiente, com
+**troca obrigatória de senha** no primeiro acesso.
 
 ---
 
@@ -49,7 +66,8 @@ temporária e **troca obrigatória no primeiro acesso**.
 |---|---|
 | **Avaliação** | Conjunto de questões. Tipo `PROVA` ou `SIMULADO`. |
 | **Questão** | Item da avaliação: múltipla escolha, verdadeiro/falso ou dissertativa. |
-| **Aplicação** | Uma avaliação liberada para **uma turma** em uma **janela de horário**, com regras anticola próprias. A mesma avaliação pode ter várias aplicações. |
+| **Turma** | O grupo único de alunos atendido pelo sistema, com nome e **código de acesso**. |
+| **Aplicação** | Uma avaliação liberada para a turma em uma **janela de horário**, com regras anticola próprias. A mesma avaliação pode ter várias aplicações (ex.: prova e recuperação). |
 | **Tentativa** | Execução de uma aplicação por um aluno. Contém respostas, eventos e nota. |
 | **Evento suspeito** | Registro de comportamento potencialmente irregular durante a tentativa. |
 | **Infração** | Evento suspeito que **conta** para a tolerância (ver RN-14). |
@@ -59,14 +77,14 @@ temporária e **troca obrigatória no primeiro acesso**.
 
 ## 4. Requisitos funcionais
 
-### 4.1 Turmas e alunos (CRUD completo)
+### 4.1 Turma, alunos e acesso
 
 | ID | Requisito |
 |---|---|
-| RF-01 | Professor cria, lista, consulta, edita e **arquiva** turmas. |
-| RF-02 | Professor cria, lista, consulta, edita e **desativa** alunos. |
-| RF-03 | Professor vincula e desvincula alunos de turmas. |
-| RF-04 | Professor redefine a senha de um aluno (gera nova senha temporária). |
+| RF-01 | Professor consulta e edita o nome da turma e **gera um novo código de acesso**. |
+| RF-02 | Professor adiciona alunos **em lote** (lista de nomes), lista, renomeia, **desativa** e reativa alunos. |
+| RF-03 | Aluno realiza o **primeiro acesso** com código da turma + escolha do nome + criação de senha. |
+| RF-04 | Professor **reseta a senha** de um aluno (conta volta a "sem senha"); vê quem já ativou a conta e quando. |
 
 ### 4.2 Avaliações e questões (CRUD completo)
 
@@ -84,7 +102,7 @@ temporária e **troca obrigatória no primeiro acesso**.
 
 | ID | Requisito |
 |---|---|
-| RF-12 | Professor cria uma aplicação: avaliação publicada + turma + início + fim + duração + regras anticola. |
+| RF-12 | Professor cria uma aplicação: avaliação publicada + início + fim + duração + regras anticola. |
 | RF-13 | Professor edita uma aplicação **antes do início**; após o início, só pode **prorrogar o fim** ou **encerrar antecipadamente**. |
 | RF-14 | Professor acompanha a aplicação em andamento: quem iniciou, quem entregou, infrações em tempo quase real. |
 
@@ -92,7 +110,7 @@ temporária e **troca obrigatória no primeiro acesso**.
 
 | ID | Requisito |
 |---|---|
-| RF-15 | Aluno vê as aplicações disponíveis para suas turmas (dentro da janela). |
+| RF-15 | Aluno vê as aplicações disponíveis (dentro da janela). |
 | RF-16 | Aluno inicia uma tentativa; o servidor calcula e fixa o **prazo final** (RN-08). |
 | RF-17 | Respostas são **salvas automaticamente** a cada alteração (autosave). |
 | RF-18 | Cronômetro exibido com base no tempo do servidor. |
@@ -106,7 +124,7 @@ O "CRUD de nota" é mapeado sobre a tentativa, preservando integridade:
 | Operação | Como acontece |
 |---|---|
 | **Create** | Automática — nota calculada pelo servidor na entrega/expiração. |
-| **Read** | Professor: por aplicação, turma e aluno. Aluno: apenas as próprias. |
+| **Read** | Professor: por aplicação e por aluno. Aluno: apenas as próprias. |
 | **Update** | `PATCH` de **ajuste de nota** com motivo obrigatório (gera registro em `ajuste_nota`). |
 | **Delete** | **Anulação** da tentativa (soft delete) com motivo obrigatório. Nunca há exclusão física. |
 
@@ -121,7 +139,7 @@ O "CRUD de nota" é mapeado sobre a tentativa, preservando integridade:
 
 | ID | Requisito |
 |---|---|
-| RF-25 | Gerar **PDF do relatório da aplicação** (turma): lista de alunos, notas, estatísticas, infrações. |
+| RF-25 | Gerar **PDF do relatório da aplicação**: lista de alunos, notas, estatísticas, infrações. |
 | RF-26 | Gerar **PDF individual** da tentativa (respostas + gabarito + eventos). |
 | RF-27 | Enviar o relatório da aplicação por **e-mail ao professor**, automaticamente ao encerrar a janela e sob demanda. |
 | RF-28 | Download dos PDFs direto pelo painel (o e-mail é notificação, não o único canal). |
@@ -144,7 +162,7 @@ O "CRUD de nota" é mapeado sobre a tentativa, preservando integridade:
 | ID | Regra |
 |---|---|
 | RN-05 | Aplicação exige avaliação `PUBLICADA` e `fim > inicio`. |
-| RN-06 | Aluno só inicia tentativa se: pertence à turma, está dentro da janela, não excedeu `maxTentativas` e não há tentativa `EM_ANDAMENTO`. |
+| RN-06 | Aluno só inicia tentativa se: está ativo, está dentro da janela, não excedeu `maxTentativas` e não há tentativa `EM_ANDAMENTO`. |
 | RN-07 | **Todo controle de tempo é do servidor.** O relógio do cliente é apenas exibição. |
 | RN-08 | `prazoFinal = min(iniciadaEm + duracao, aplicacao.fim)`. |
 | RN-09 | Respostas recebidas após `prazoFinal + 30s` (tolerância de rede) são rejeitadas. |
@@ -171,7 +189,17 @@ O "CRUD de nota" é mapeado sobre a tentativa, preservando integridade:
 | RN-20 | A tentativa fica vinculada à sessão que a iniciou. Acesso a partir de outra sessão gera evento `SESSAO_DUPLICADA` e é bloqueado. |
 | RN-21 | Em aplicações com modo `SEB`, requisições sem cabeçalho `X-SafeExamBrowser-ConfigKeyHash` válido são recusadas e geram `ACESSO_SEM_SEB`. |
 
-### 5.5 Auditoria
+### 5.5 Acesso
+
+| ID | Regra |
+|---|---|
+| RN-24 | Nome de aluno é único (sem diferenciar maiúsculas/minúsculas). Na importação em lote, nomes repetidos são ignorados e informados. |
+| RN-25 | Primeiro acesso só é permitido com código da turma válido e para aluno **ativo e sem senha**. Duas tentativas simultâneas de ativar a mesma conta: apenas a primeira vence. |
+| RN-26 | Senha: 8 a 64 caracteres e no máximo 72 bytes (limite do BCrypt), **sem** regras de composição (NIST SP 800-63B). |
+| RN-27 | 5 falhas de senha consecutivas bloqueiam a conta por 15 minutos; sucesso zera o contador. Conta bloqueada não tem a senha verificada. |
+| RN-28 | Gerar novo código invalida o anterior (inclusive o lembrado nos navegadores). |
+
+### 5.6 Auditoria
 
 | ID | Regra |
 |---|---|
@@ -187,12 +215,11 @@ Datas em `timestamptz` (armazenadas em UTC; exibidas em `America/Sao_Paulo`).
 Todas as tabelas têm `criado_em` e `atualizado_em`; entidades editáveis têm `versao` (lock otimista).
 
 ```
-usuario ─┬─< turma (professor_id)
-         └─< turma_aluno >── turma
+turma (linha única)        usuario (PROFESSOR | ALUNO)
 
 avaliacao ──< questao ──< alternativa
 
-aplicacao (avaliacao_id, turma_id)
+aplicacao (avaliacao_id)
    └─< tentativa (aluno_id) ─┬─< resposta
                              ├─< evento_suspeito
                              └─< ajuste_nota
@@ -204,25 +231,17 @@ aplicacao (avaliacao_id, turma_id)
 | Coluna | Tipo | Regras |
 |---|---|---|
 | id | uuid | PK |
-| nome | varchar(120) | not null |
-| email | varchar(254) | not null, unique (case-insensitive) |
-| matricula | varchar(30) | unique, obrigatório se `ALUNO` |
-| senha_hash | varchar(100) | not null (BCrypt/Argon2) |
+| nome | varchar(120) | not null; unique (case-insensitive) entre alunos |
+| email | varchar(254) | unique (case-insensitive); obrigatório para `PROFESSOR`, ausente para `ALUNO` |
+| senha_hash | varchar(100) | obrigatório para `PROFESSOR`; `null` = aluno ainda não ativou a conta |
 | perfil | varchar(20) | `PROFESSOR` \| `ALUNO` |
-| troca_senha_obrigatoria | boolean | default true |
+| troca_senha_obrigatoria | boolean | default false |
 | ativo | boolean | default true |
+| tentativas_falhas | smallint | default 0 (RN-27) |
+| bloqueado_ate | timestamptz | RN-27 |
+| senha_definida_em | timestamptz | quando o aluno ativou a conta / trocou a senha |
 
-**turma**
-| Coluna | Tipo | Regras |
-|---|---|---|
-| id | uuid | PK |
-| nome | varchar(80) | not null |
-| codigo | varchar(30) | unique (ex.: `2026-DS-1A`) |
-| ano_letivo | smallint | not null |
-| professor_id | uuid | FK usuario |
-| arquivada | boolean | default false |
-
-**turma_aluno** — `turma_id`, `aluno_id` (PK composta), `vinculado_em`.
+**turma** — linha única (`id = 1`): `nome` varchar(80), `codigo_acesso` varchar(12).
 
 **avaliacao**
 | Coluna | Tipo | Regras |
@@ -248,7 +267,6 @@ Constraint: exatamente 1 alternativa correta por questão objetiva (validado no 
 |---|---|---|
 | id | uuid | PK |
 | avaliacao_id | uuid | FK |
-| turma_id | uuid | FK |
 | inicio, fim | timestamptz | `fim > inicio` |
 | duracao_minutos | int | > 0 |
 | max_tentativas | smallint | default 1 |
@@ -306,18 +324,16 @@ Constraint: exatamente 1 alternativa correta por questão objetiva (validado no 
 
 | Método | Rota | Ação |
 |---|---|---|
-| GET | `/professor` | Painel (próximas aplicações, pendências) |
-| GET | `/professor/turmas` | Listar turmas |
-| GET | `/professor/turmas/nova` | Formulário |
-| POST | `/professor/turmas` | Criar |
-| GET | `/professor/turmas/{id}` | Detalhe (alunos vinculados) |
-| GET | `/professor/turmas/{id}/editar` | Formulário |
-| PUT | `/professor/turmas/{id}` | Atualizar |
-| DELETE | `/professor/turmas/{id}` | Arquivar |
-| POST | `/professor/turmas/{id}/alunos` | Vincular aluno(s) |
-| DELETE | `/professor/turmas/{id}/alunos/{alunoId}` | Desvincular |
-| GET/POST/PUT/DELETE | `/professor/alunos[/{id}]` | CRUD de alunos (DELETE = desativar) |
-| POST | `/professor/alunos/{id}/senha` | Redefinir senha |
+| GET | `/professor` | Painel (turma, código de acesso, resumo) |
+| PUT | `/professor/turma` | Renomear turma |
+| POST | `/professor/turma/codigo` | Gerar novo código de acesso |
+| GET | `/professor/alunos` | Listar alunos (status de ativação) + formulário de lote |
+| POST | `/professor/alunos` | Adicionar alunos em lote |
+| GET | `/professor/alunos/{id}/editar` | Formulário |
+| PUT | `/professor/alunos/{id}` | Renomear |
+| DELETE | `/professor/alunos/{id}` | Desativar |
+| POST | `/professor/alunos/{id}/reativar` | Reativar |
+| POST | `/professor/alunos/{id}/senha` | Resetar senha |
 | GET/POST/PUT/DELETE | `/professor/avaliacoes[/{id}]` | CRUD de avaliações (DELETE = arquivar) |
 | POST | `/professor/avaliacoes/{id}/questoes` | Adicionar questão |
 | PUT | `/professor/avaliacoes/{id}/questoes/{qid}` | Editar questão |
@@ -359,7 +375,17 @@ Se a resposta indicar `status != EM_ANDAMENTO`, o cliente redireciona para a tel
 
 ### 7.5 Comum
 
-`GET /login`, `POST /login`, `POST /logout`, `GET|POST /conta/senha` (troca obrigatória).
+| Método | Rota | Ação |
+|---|---|---|
+| GET | `/login` | Escolha: aluno ou professor |
+| GET | `/login/professor` | Formulário do professor |
+| POST | `/login` | Autenticação (professor por e-mail; aluno pelo id escolhido na lista) |
+| POST | `/logout` | Sair |
+| GET/POST | `/acesso` | Código da turma |
+| GET | `/acesso/alunos` | Lista de nomes (exige código válido) |
+| GET | `/acesso/alunos/{id}/entrar` | Senha do aluno |
+| GET/POST | `/acesso/alunos/{id}/primeiro-acesso` | Criação de senha |
+| GET/POST | `/conta/senha` | Troca de senha (obrigatória para o professor inicial) |
 
 ---
 
@@ -409,17 +435,17 @@ Ordem derivada de `tentativa.semente` (`new Random(semente)` + Fisher–Yates). 
 
 | Tema | Decisão |
 |---|---|
-| Autenticação | Spring Security, form login, sessão server-side (cookie `HttpOnly`, `Secure`, `SameSite=Lax`). |
+| Autenticação | Spring Security, form login, sessão server-side (cookie `HttpOnly`, `Secure`, `SameSite=Lax`). Professor: e-mail + senha. Aluno: código da turma + nome + senha (§2.1). Sessão renovada após login e troca de senha. |
 | Senhas | `DelegatingPasswordEncoder` (Argon2 ou BCrypt). Política mínima: 8+ caracteres. |
-| Autorização | Por perfil **e por propriedade**: professor só acessa as próprias turmas/avaliações; aluno só as próprias tentativas (verificação no service, não só na rota). |
-| Força bruta | Rate limit no login (Bucket4j) + bloqueio temporário após 5 falhas. |
+| Autorização | Por perfil **e por propriedade**: aluno só acessa as próprias tentativas e notas; somente o professor acessa gabaritos e resultados (verificação no service, não só na rota). |
+| Força bruta | Bloqueio da conta após 5 falhas (RN-27). Rate limit por IP (Bucket4j) na fase 3. |
 | CSRF | Habilitado em páginas e API. |
 | Cabeçalhos | CSP restritiva (sem inline script), `X-Frame-Options: DENY`, HSTS em produção. |
 | Gabarito | Nunca serializado para o aluno durante a tentativa (DTOs específicos, nunca entidades na view). |
 | IDs | UUID (evita enumeração). |
 | Segredos | Somente por variáveis de ambiente / `.env` fora do Git. `.env.example` versionado. |
 | Supabase | Schema `avaliacoes` (não exposto), **Data API desativada**, **RLS ativado** em todas as tabelas, conexão via **session pooler** com `sslmode=require`. |
-| LGPD | Alunos possivelmente menores (art. 14): coleta mínima (nome, matrícula, e-mail); **sem** webcam/biometria; eventos usados só para fins acadêmicos; logs sem dados pessoais desnecessários. |
+| LGPD | Alunos possivelmente menores (art. 14): coleta mínima (**apenas nome**); lista de nomes só visível com o código da turma; **sem** webcam/biometria; eventos usados só para fins acadêmicos; logs sem dados pessoais desnecessários. |
 
 ---
 
@@ -458,8 +484,10 @@ br.com.plataformaavaliacoes
 ├── PlataformaAvaliacoesApplication.java
 ├── compartilhado/      # exceções, ProblemDetails handler, auditoria base, utilitários de tempo
 ├── seguranca/          # SecurityConfig, UserDetailsService, rate limit, troca de senha
-├── usuario/            # Usuario, perfis
-├── turma/              # Turma, vínculo de alunos
+├── usuario/            # Usuario, perfis, bloqueio por tentativas
+├── turma/              # Turma única, código de acesso, painel do professor
+├── aluno/              # Gestão de alunos (professor) e área do aluno
+├── acesso/             # Fluxo de entrada do aluno (código, nome, primeiro acesso)
 ├── avaliacao/          # Avaliacao, Questao, Alternativa, publicação, duplicação
 ├── aplicacao/          # Aplicacao, regras de janela, SEB
 ├── tentativa/          # Tentativa, Resposta, correção, embaralhamento, job de expiração
@@ -480,7 +508,7 @@ Regras de negócio ficam no **domínio/service**, nunca no controller ou no temp
 | `prod` | Supabase (session pooler) | SMTP real |
 
 Variáveis: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`,
-`MAIL_PASSWORD`, `MAIL_FROM`, `APP_BASE_URL`, `PROFESSOR_INICIAL_EMAIL`, `PROFESSOR_INICIAL_SENHA`.
+`MAIL_PASSWORD`, `MAIL_FROM`, `APP_BASE_URL`, `PROFESSOR_INICIAL_NOME`, `PROFESSOR_INICIAL_EMAIL`, `PROFESSOR_INICIAL_SENHA`.
 
 `spring.jpa.hibernate.ddl-auto=validate` em todos os perfis — **o esquema é responsabilidade exclusiva do Flyway**.
 `spring.jpa.open-in-view=false`.
@@ -525,8 +553,8 @@ avaliação do professor B; resposta após prazo é rejeitada; HTML da prova nã
 
 ### Fase 1 — MVP
 - [ ] Projeto base: Spring Boot, Docker Compose, Flyway, perfis, `CLAUDE.md`
-- [ ] Autenticação (professor inicial via variáveis de ambiente; troca obrigatória de senha)
-- [ ] CRUD de turmas e alunos (RF-01..04)
+- [ ] Autenticação: professor (e-mail) e aluno (código da turma + nome + senha), bloqueio, troca de senha
+- [ ] Turma única com código de acesso e gestão de alunos em lote (RF-01..04)
 - [ ] CRUD de avaliações com questões de múltipla escolha e V/F; publicação e duplicação (RF-05..11)
 - [ ] Aplicações com janela de horário (RF-12..13)
 - [ ] Realização da prova com autosave, cronômetro do servidor e entrega (RF-15..20)
@@ -543,7 +571,7 @@ avaliação do professor B; resposta após prazo é rejeitada; HTML da prova nã
 - [ ] Ajuste de nota e anulação auditados (RF-23)
 - [ ] PDFs da aplicação e da tentativa (RF-25..26, RF-28)
 - [ ] E-mail assíncrono ao encerrar aplicação (RF-27)
-- [ ] Importação de alunos por CSV; painel de notas do aluno (RF-24)
+- [ ] Painel de notas do aluno (RF-24); rate limit por IP no login
 
 ### Fase 4 — Avançado
 - [ ] Integração Safe Exam Browser (RN-21)
@@ -566,3 +594,5 @@ avaliação do professor B; resposta após prazo é rejeitada; HTML da prova nã
 | 6 | Avaliação publicada imutável | Correção consistente entre alunos | Edição livre após aplicação |
 | 7 | OpenHTMLtoPDF | Licença permissiva, layout em HTML/CSS | iText (AGPL) |
 | 8 | Sem webcam | LGPD (menores, dado sensível) | Proctoring por imagem |
+| 9 | Turma única | Uso real é uma turma; menos telas e regras (YAGNI) | Multi-turma desde o início |
+| 10 | Aluno entra com nome + senha, protegido por código da turma | Simplicidade para o aluno sem expor nomes nem permitir "sequestro" de conta | Login por nome puro; e-mail/matrícula |

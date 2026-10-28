@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Código da turma')}"></head>
+<body class="pagina-centralizada">
+  <main class="cartao cartao--estreito">
+    <h1>Código da turma</h1>
+    <p class="texto-suave">Digite o código que o professor passou em sala.</p>
+    <div th:replace="~{fragmentos/layout :: mensagens}"></div>
+
+    <form th:action="@{/acesso}" method="post" class="formulario">
+      <label for="codigo">Código</label>
+      <input id="codigo" name="codigo" class="campo-codigo" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" maxlength="12" required autofocus>
+      <button type="submit" class="botao">Continuar</button>
+    </form>
+    <p class="texto-suave texto-centro"><a th:href="@{/login}">Voltar</a></p>
+  </main>
+</body>
+</html>
