@@ -1,0 +1,7 @@
+app:
+  turma:
+    nome-inicial: Turma de Teste
+  professor-inicial:
+    nome: Professor Inicial
+    email: professor.inicial@teste.local
+    senha: senha-inicial-123
