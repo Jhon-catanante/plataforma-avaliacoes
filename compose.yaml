@@ -1,0 +1,21 @@
+# Infraestrutura local de desenvolvimento.
+# Sobe automaticamente com ./mvnw spring-boot:run (spring-boot-docker-compose).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: avaliacoes
+      POSTGRES_USER: avaliacoes
+      POSTGRES_PASSWORD: avaliacoes_dev   # credencial exclusiva do ambiente local
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avaliacoes -d avaliacoes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

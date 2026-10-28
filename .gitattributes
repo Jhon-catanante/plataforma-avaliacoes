@@ -1,0 +1,5 @@
+# Normaliza finais de linha (evita quebrar o mvnw quando clonado no Windows)
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.jar binary
